@@ -263,6 +263,79 @@ The log-transformation of `horsepower` appears to have improved the model fit su
 
 ### Question 10
 
+**Part A**
 
+Fit a multiple regression model to predict `Sales` using `Price`, `Urban`, and `US`.
+
+```{r}
+data(Carseats)
+dplyr::glimpse(Carseats)
+cs_mlr <- lm_model %>%
+  parsnip::fit(formula = Sales ~ Price + Urban + US, data = Carseats) %>%
+  parsnip::extract_fit_engine()
+```
+
+**Part B**
+
+```{r}
+coef(cs_mlr)
+```
+
+Key interpretations for all three predictors, holding all other predictors constant:
+
+- For every unit increase in price, `Sales` tends to decrease by approximately 54
+- Sales appear to decrease by 22 in urban locations
+- Sales tend to increase by 1201 if the store is US-based
+
+**Part C**
+
+The mathematical form of the linear model can be expressed as
+
+\begin{align}
+  Sales_{i} = \beta_{0} + \beta_{1}Price_{i} + \begin{cases}
+      \beta_{2} + \beta_{3} & \text{if Urban = Yes and US = Yes}\\
+      \beta_{2} & \text{if Urban = Yes and US = No}\\
+      \beta_{3} & \text{if Urban = No and US = Yes}\\
+      0 & \text{if Urban = No and US = No}
+    \end{cases}
+\end{align}
+
+where $\beta_{1}$ = 13.04.
+
+**Part D**
+
+Since $p \lll 0.05$ for the `Price` and `US` variables, we can reject the null hypothesis $H_{0}: \beta_{j} = 0$ for these predictors.
+
+**Part E**
+
+Reduced MLR model with only the `Price` and `US` predictors:
+
+```{r}
+reduced_mlr <- lm_model %>%
+  parsnip::fit(formula = Sales ~ Price + US, data = Carseats) %>%
+  parsnip::extract_fit_engine()
+```
+
+**Part F**
+
+Run ANOVA test to compare full model with reduced model:
+
+```{r}
+anova(cs_mlr, reduced_mlr)
+summary(cs_mlr)
+summary(reduced_mlr)
+```
+
+The ANOVA comparison gives $F = 0.0065$ and $p = 0.9357$. At the 5% significance level, there is insufficient evidence that `Urban` has an additional association with `Sales`, after accounting for `Price` and `US`, so this predictor can be omitted. The two models have the same $R^{2}$, suggesting that including `Urban` provides no meaningful improvement in model fit.
+
+**Part G**
+
+Using the reduced model, the 95% confidence intervals for the model coefficients are given by
+
+```{r}
+reduced_mlr %>%
+  parsnip::tidy(conf.int = TRUE, conf.level = 0.95) %>%
+  dplyr::select(term, conf.low, conf.high)
+```
 
 
