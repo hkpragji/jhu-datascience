@@ -13,6 +13,7 @@ library(tidymodels)
 library(ggplot2)
 library(ggcorrplot)
 library(performance)
+library(broom)
 library(see)
 library(dplyr)
 library(car)
@@ -338,4 +339,27 @@ reduced_mlr %>%
   dplyr::select(term, conf.low, conf.high)
 ```
 
+**Part H**
 
+Check for outliers:
+
+```{r}
+# Generate diagnostic plot
+performance::check_model(reduced_mlr, check = "outliers")
+performance::check_outliers(reduced_mlr)
+```
+
+There does not seem to be any outliers with the reduced model. Now check for high leverage observations:
+
+```{r}
+p <- reduced_mlr$rank - 1
+n <- nobs(reduced_mlr)
+leverage_threshold <- (2 * (p + 1)) / n
+broom::augment(reduced_mlr) %>%
+  dplyr::summarise(
+    n_high_lev = sum(.hat > leverage_threshold, na.rm = TRUE),
+    max_leverage = max(.hat)
+  )
+```
+
+The reduced model results in a total of 20 high leverage observations.
