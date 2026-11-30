@@ -230,9 +230,6 @@ The partial residual plot for $X_{i}$ is a SLR between ($\epsilon_{i} + \beta_{1
 
 ```{r}
 car::crPlots(mlr_auto_lm)
-# log_lm_mod <- lm_model %>%
-#   parsnip::fit(formula = mpg ~ )
-
 ```
 
 The blue dashed line represents the fitted linear relationship from our MLR model (component line) and the pink line shows the LOESS smoothed curve fitted to the partial residuals (the observed pattern). If the lines approximately follow each other, there is little visual evidence that the predictor requires transformation. If the LOESS curve systematically bends away from the linear component line, the linear specification may not adequately capture the relationship.
@@ -363,3 +360,103 @@ broom::augment(reduced_mlr) %>%
 ```
 
 The reduced model results in a total of 20 high leverage observations.
+
+### Question 11
+
+Set up the problem by generating a predictor $x$ and a response $y$:
+
+```{r}
+set.seed(1)
+x <- rnorm(100)
+y <- 2 * x + rnorm(100)
+df_slr <- data.frame(x, y)
+```
+
+**Part A**
+
+Generate SLR model of $y$ onto $x$, without an intercept:
+
+```{r}
+slr_model <- lm(y ~ x + 0)
+slr_model %>%
+  summary()
+ggplot2::ggplot(
+  df_slr,
+  aes(x = x, y = y)
+) +
+  ggplot2::geom_point(size = 2, alpha = 0.5) +
+  ggplot2::geom_smooth(
+    method = "lm",
+    formula = y ~ x,
+    se = TRUE,
+    colour = "black"
+  ) +
+  ggplot2::theme_minimal()
+```
+
+The model equation is $y = \beta_{1}x = 1.9939x$ i.e. as $x$ increases by one unit, $y$ increases by nearly 2 units. The standard error of $\beta_{1}$ is 0.1065. The $t$-value from the hypothesis test $H_{0}: \beta_{1} = 0$ is 18.73 with an associated $p \lll 0.05$, so we can infer that there is an association between the predictor and the response, therefore we reject the null hypothesis.
+
+**Part B**
+
+Generate SLR model of $x$ onto $y$, without an intercept:
+
+```{r}
+reversed_slr_model <- lm(x ~ y + 0)
+reversed_slr_model %>%
+  summary()
+ggplot2::ggplot(
+  df_slr,
+  aes(x = y, y = x)
+) +
+  ggplot2::geom_point(size = 2, alpha = 0.5) +
+  ggplot2::geom_smooth(
+    method = "lm",
+    formula = y ~ x,
+    se = TRUE,
+    colour = "black"
+  ) +
+  ggplot2::theme_minimal()
+```
+
+The model equation is $x = \alpha_{1}x = 0.39111y$ i.e. as $y$ increases by one unit, $x$ tends to increase by a factor of nearly half. The standard error of $\alpha_{1}$ is 0.02089. The $t$-value from the hypothesis test $H_{0}: \alpha_{1} = 0$ is 18.73 with an associated $p \lll 0.05$, so we can infer that there is an association between the response and the predictor, therefore we reject the null hypothesis.
+
+**Part C**
+
+Comparing both models, we find that:
+
+- Both regression lines pass through the point $(\bar{x}, \bar{y})$.
+- The slope coefficient of the first model is not the exact reciprocal of the coefficient of the second model.
+- The correlation coefficient $R^{2}$ is the product of the coefficients: $R^{2} = \beta_{1}\alpha_{1}$
+- The $t$-statistic and $p$-values are identical
+
+Both models generate a similar fit to the data however the slope coefficients differ because the OLS regression in each model seeks to minimise the residual sum of squares based on two different optimisation problems. Another useful point is that correlation is symmetric (switching $X$ and $Y$ does not change the correlation coefficient) whereas OLS regression is asymmetric (switching $X$ and $Y$ changes the optimisation problem).
+
+**Part E**
+
+From Part D, we have:
+
+```{r}
+t_stat <- (sqrt(length(x) - 1) * sum(x*y)) / (sqrt(sum(x*x)*sum(y*y) - sum(x*y)^2))
+print(t_stat)
+```
+
+The $t$-statistic for the regression of `y` onto `x` is therefore same as the $t$-statistic for the regression of `x` onto `y`.
+
+**Part F**
+
+Generate SLR models of (1) $y$ onto $x$ and (2) $x$ onto $y$, with intercept:
+
+```{r}
+lm_mod1 <- lm(y ~ x)
+lm_mod2 <- lm(x ~ y)
+broom::tidy(lm_mod1)[2,]$statistic
+broom::tidy(lm_mod2)[2,]$statistic
+```
+
+Hence the $t$-statistic is the same for both regressions.
+
+### Question 12
+
+**Part A**
+
+In order for the coefficient estimate for the regression of $X$ onto $Y$ to be the same as the coefficient estimate for the regression of $Y$ onto $X$, the residual sum of squares of the observed $y$-values needs to be equal to the residual sum of squares of the observed $x$-values.
