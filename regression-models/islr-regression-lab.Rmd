@@ -459,4 +459,133 @@ Hence the $t$-statistic is the same for both regressions.
 
 **Part A**
 
-In order for the coefficient estimate for the regression of $X$ onto $Y$ to be the same as the coefficient estimate for the regression of $Y$ onto $X$, the residual sum of squares of the observed $y$-values needs to be equal to the residual sum of squares of the observed $x$-values.
+In order for the coefficient estimate for the regression of $X$ onto $Y$ to be the same as the coefficient estimate for the regression of $Y$ onto $X$, the sum of squares of the observed $y$-values needs to be equal to the sum of squares of the observed $x$-values.
+
+**Part B**
+
+For the coefficient estimates of the regular vs reversed models to be different, the sum of squares of the $x$ observations needs to be different to the sum of squares of the $y$ observations. Hence we need to construct a $y$ variable such that $\sum{x^{2}} \neq \sum{y^{2}}$ and $\sum{xy} \neq 0$:
+
+```{r}
+x <- rnorm(100)
+y <- sample(x, size = 100, replace = FALSE)
+sum(x^2) == sum(y^2)
+lm1 <- lm(y ~ x + 0)
+lm2 <- lm(x ~ y + 0)
+coef(lm1)
+coef(lm2)
+```
+
+**Part C**
+
+For the coefficient estimates to be different, we could have the following models:
+
+```{r}
+x <- rnorm(100)
+y <- 3*x
+sum(x^2) == sum(y^2)
+lm1 <- lm(y ~ x + 0)
+lm2 <- lm(x ~ y + 0)
+coef(lm1)
+coef(lm2)
+```
+
+### Question 13
+
+```{r}
+set.seed(1)
+```
+
+**Part A**
+
+```{r}
+x <- rnorm(100)
+```
+
+**Part B**
+
+```{r}
+eps <- rnorm(100, 0, 0.25)
+```
+
+**Part C**
+
+```{r}
+y <- -1 + (0.5 * x) + eps
+length(y)
+```
+
+The length of the vector `y` is 100, which is what we expect given that $y$ is a function of $x$. The model coefficients are $\beta_{0} = -1$ and $\beta_{1} = 0.5$.
+
+**Part D**
+
+```{r}
+plot(x, y)
+```
+
+The scatter plot shows a roughly linear association between $x$ and $y$.
+
+**Part E**
+
+```{r}
+lm_sim <- lm(y ~ x)
+summary(lm_sim)
+coef(lm_sim)
+```
+
+The coefficient estimates from the fitted model are approximately equal to the coefficients in the population regression model.
+
+**Part F**
+
+```{r}
+abline(lm_sim, lwd = 3, col = 2)
+abline(a = -1, b = 0.5, lwd = 3, col = 5)
+legend("topleft", c("fitted model", "population model"), col = c("blue", "red"), lty = c(1, 2))
+```
+
+**Part G**
+
+```{r}
+lm_quad <- lm(y ~ x + I(x^2))
+anova(lm_sim, lm_quad)
+```
+
+The results of the ANOVA test, specifically $F = 1.9682, p = 0.1638$ show that there is insufficient evidence that the quadratic term improves the model fit.
+
+**Part H**
+
+Fit linear model with reduced noise:
+
+```{r}
+eps <- rnorm(100, 0, 0.10)
+y1 <- -1 + (0.5 * x) + eps
+length(y1)
+plot(x, y1)
+reduced_noise_lm <- lm(y1 ~ x)
+summary(reduced_noise_lm)
+coef(reduced_noise_lm)
+abline(reduced_noise_lm, lwd = 3, col = 2)
+abline(a = -1, b = 0.5, lwd = 3, col = 5)
+legend("topleft", c("reduced noise fitted model", "population model"), col = c("blue", "red"), lty = c(1, 2))
+```
+
+The OLS model with reduced noise results in a higher $R^{2}$ value and overall better fit to the data with less variability (lower RSE).
+
+**Part I**
+
+Fit linear model with increased noise:
+
+```{r}
+eps <- rnorm(100, 0, 0.75)
+y1 <- -1 + (0.5 * x) + eps
+length(y1)
+plot(x, y1)
+increased_noise_lm <- lm(y1 ~ x)
+summary(increased_noise_lm)
+coef(increased_noise_lm)
+abline(increased_noise_lm, lwd = 3, col = 2)
+abline(a = -1, b = 0.5, lwd = 3, col = 5)
+legend("topleft", c("increased noise fitted model", "population model"), col = c("blue", "red"), lty = c(1, 2))
+```
+
+The OLS model with increased noise results in more variability (higher RSE) and much lower $R^{2}$ which indicates a poor fit to the data.
+
