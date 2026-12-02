@@ -589,3 +589,61 @@ legend("topleft", c("increased noise fitted model", "population model"), col = c
 
 The OLS model with increased noise results in more variability (higher RSE) and much lower $R^{2}$ which indicates a poor fit to the data.
 
+**Part J**
+
+```{r}
+conf_ints1 <- confint(lm_sim)[2, ]
+conf_ints2 <- confint(increased_noise_lm)[2, ]
+conf_ints3 <- confint(reduced_noise_lm)[2, ]
+
+tbl_confints <- data.frame(
+  original = conf_ints1,
+  noisier = conf_ints2,
+  less_noisy = conf_ints3
+)
+```
+
+The 95% confidence interval around the coefficient estimate get wider as the amount of noise in the model increases.
+
+### Question 14
+
+**Part A**
+
+```{r}
+set.seed(1)
+x1 <- runif(100)
+x2 <- 0.5 * x1 + rnorm(100) / 10
+y <- 2 + (2 * x1) + (0.3 * x2) + rnorm(100)
+```
+
+The linear model is given by
+
+\begin{align}
+  y = \beta_{0} + \beta_{1}x1 + \beta_{2}x_{2} + \epsilon
+\end{align}
+
+where the regression coefficients are $\beta_{0} = 0.5, \beta_{1} = 2, \beta_{2} = 0.3$.
+
+**Part B**
+
+```{r}
+cor(x1, x2)
+cor_df <- data.frame(x1, x2)
+ggplot2::ggplot(
+  cor_df,
+  aes(x = x1, y = x2)
+) +
+  ggplot2::geom_point(
+    size = 1.5
+  )
+```
+
+**Part C**
+
+```{r}
+ols_lm <- lm(y ~ x1 + x2)
+summary(ols_lm)
+```
+
+The coefficient estimates are $\hat\beta_{0} = 2.13, \hat\beta_{1} = 1.44, \text{ and } \hat\beta_{2} = 1.01$. The estimated coefficients from our OLS model are slightly different to the population regression coefficients. The test $H_{0}: \beta_{1} = 0$ gives $p = 0.0487$, this is less than the 5% significance level so we reject $H_{0}$. The test $H_{0}: \beta_{2} = 0$ gives $p = 0.3754$, this is more than the 5% significance level and so there is insufficient evidence to say that `x2` has a significant effect on the model fit in the presence of `x1`, hence we cannot reject $H_{0}$.
+
