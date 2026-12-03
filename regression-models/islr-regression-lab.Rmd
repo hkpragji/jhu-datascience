@@ -516,15 +516,7 @@ length(y)
 
 The length of the vector `y` is 100, which is what we expect given that $y$ is a function of $x$. The model coefficients are $\beta_{0} = -1$ and $\beta_{1} = 0.5$.
 
-**Part D**
-
-```{r}
-plot(x, y)
-```
-
-The scatter plot shows a roughly linear association between $x$ and $y$.
-
-**Part E**
+**Parts D-F**
 
 ```{r}
 lm_sim <- lm(y ~ x)
@@ -534,13 +526,14 @@ coef(lm_sim)
 
 The coefficient estimates from the fitted model are approximately equal to the coefficients in the population regression model.
 
-**Part F**
-
 ```{r}
+plot(x, y)
 abline(lm_sim, lwd = 3, col = 2)
 abline(a = -1, b = 0.5, lwd = 3, col = 5)
 legend("topleft", c("fitted model", "population model"), col = c("blue", "red"), lty = c(1, 2))
 ```
+
+The scatter plot shows a roughly linear association between $x$ and $y$.
 
 **Part G**
 
@@ -647,3 +640,121 @@ summary(ols_lm)
 
 The coefficient estimates are $\hat\beta_{0} = 2.13, \hat\beta_{1} = 1.44, \text{ and } \hat\beta_{2} = 1.01$. The estimated coefficients from our OLS model are slightly different to the population regression coefficients. The test $H_{0}: \beta_{1} = 0$ gives $p = 0.0487$, this is less than the 5% significance level so we reject $H_{0}$. The test $H_{0}: \beta_{2} = 0$ gives $p = 0.3754$, this is more than the 5% significance level and so there is insufficient evidence to say that `x2` has a significant effect on the model fit in the presence of `x1`, hence we cannot reject $H_{0}$.
 
+**Part D**
+
+```{r}
+ols_lm2 <- lm(y ~ x1)
+summary(ols_lm2)
+```
+
+Yes, we can reject the null hypothesis $H_{0}: \beta_{1} = 0$ - the coefficient estimate is more significant when `x2` is not included in the model.
+
+**Part E**
+
+```{r}
+ols_lm3 <- lm(y ~ x2)
+summary(ols_lm3)
+```
+
+We can also reject the null hypothesis $H_{0}: \beta_{2} = 0$.
+
+**Part F**
+
+No, they do not contradict each other. Due to multicollinearity, it is difficult to separate out the individual effects of each predictor on the response. Additionally, since $F \ggg 1$ and $p \lll 0.05$ from the $F$-test in Part C, we reject the null hypothesis $H_{0}: \beta_{1} = \beta_{2} = 0$.
+
+**Part G**
+
+```{r}
+x1 <- c(x1, 0.1)
+x2 <- c(x2, 0.8)
+y <- c(y, 6)
+
+ols_lm <- lm(y ~ x1 + x2)
+ols_lm2 <- lm(y ~ x1)
+ols_lm3 <- lm(y ~ x2)
+
+par(mfrow = c(2, 2))
+plot(ols_lm)
+par(mfrow = c(2, 2))
+plot(ols_lm2)
+par(mfrow = c(2, 2))
+plot(ols_lm3)
+```
+
+In the model with both `x1` and `x2` as the predictors, the new observation has high leverage but is not an outlier. For the model with `x1` as the only predictor, the new observation is an outlier but does not have a relatively high leverage. In the model with `x2` as the only predictor, the new observation is not an outlier but does have high leverage.
+
+### Question 15
+
+```{r}
+data(Boston)
+dplyr::glimpse(Boston)
+```
+
+**Part A**
+
+Generate a SLR model for each predictor-response pair:
+
+```{r}
+slr_results <- Boston %>%
+  dplyr::select(-crim) %>%
+  purrr::map(~lm(crim ~ .x, data = Boston)) %>%
+  purrr::map(summary) %>%
+  purrr::map(~tibble::tibble(
+    r.squared = .x$r.squared,
+    p.value = .x$coefficients[2, 4]
+  )) %>%
+  purrr::list_rbind(names_to = "predictor") %>%
+  dplyr::mutate(significant = p.value < 0.05) %>%
+  dplyr::arrange(p.value)
+slr_results
+```
+
+All SLR models show a statistically significant association between the predictor and the response, except for the model with `chas` as the predictor.
+
+```{r}
+Boston %>%
+  tidyr::pivot_longer(
+    cols = -crim,
+    names_to = "predictor",
+    values_to = "value"
+  ) %>%
+  ggplot2::ggplot(aes(x = value, y = crim)) +
+  ggplot2::geom_point(alpha = 0.5) +
+  ggplot2::geom_smooth(
+    method = "lm",
+    formula = y ~ x,
+    colour = "darkgrey",
+    se = TRUE
+  ) +
+  ggplot2::facet_wrap(~predictor, scales = "free_x") +
+  ggplot2::labs(
+    x = "Predictor value",
+    y = "Per capita crime rate",
+    title = "Simple linear regression by predictor"
+  ) +
+  ggplot2::theme_minimal()
+```
+
+```{r}
+slr_results %>%
+  ggplot2::ggplot(
+    aes(
+      x = reorder(predictor, p.value),
+      y = p.value,
+      colour = significant
+    )
+  ) +
+  ggplot2::geom_point(size = 2) +
+  ggplot2::geom_hline(
+    yintercept = 0.05,
+    linetype = "dashed"
+  ) +
+  ggplot2::scale_y_log10() +
+  ggplot2::coord_flip() +
+  ggplot2::labs(
+    x = "Predictor",
+    y = "P-value (log scale)",
+    colour = "Statistically significant"
+  ) +
+  ggplot2::theme_minimal()
+```
