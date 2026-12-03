@@ -700,8 +700,11 @@ slr_results <- Boston %>%
   purrr::map(~lm(crim ~ .x, data = Boston)) %>%
   purrr::map(summary) %>%
   purrr::map(~tibble::tibble(
-    r.squared = .x$r.squared,
-    p.value = .x$coefficients[2, 4]
+    estimate = .x$coefficients[2, 1],
+    std.error = .x$coefficients[2, 2],
+    statistic = .x$coefficients[2, 3],
+    p.value = .x$coefficients[2, 4],
+    r.squared = .x$r.squared
   )) %>%
   purrr::list_rbind(names_to = "predictor") %>%
   dplyr::mutate(significant = p.value < 0.05) %>%
@@ -735,6 +738,8 @@ Boston %>%
   ggplot2::theme_minimal()
 ```
 
+The following plot shows the distribution of $p$-values across each model:
+
 ```{r}
 slr_results %>%
   ggplot2::ggplot(
@@ -758,3 +763,84 @@ slr_results %>%
   ) +
   ggplot2::theme_minimal()
 ```
+
+**Part B**
+
+```{r}
+mlr_boston <- lm_model %>%
+  parsnip::fit(formula = crim ~ ., data = Boston) %>%
+  parsnip::extract_fit_engine()
+
+mlr_boston %>%
+  broom::tidy() %>%
+  dplyr::mutate(significant = p.value < 0.05)
+```
+
+We can reject the null hypothesis $H_{0}: \beta_{j} = 0$ for only the `zn`, `dis`, `rad`, and `medv` predictors.
+
+**Part C**
+
+```{r}
+slr_coefficients <- slr_results %>%
+  dplyr::select(predictor, slr_estimate = estimate)
+
+mlr_coefficients <- mlr_boston %>%
+  broom::tidy() %>%
+  dplyr::filter(term != "(Intercept)") %>%
+  dplyr::select(predictor = term, mlr_estimate = estimate)
+
+slr_mlr_df <- dplyr::inner_join(
+  slr_coefficients,
+  mlr_coefficients,
+  by = "predictor"
+)
+
+ggplot2::ggplot(
+  slr_mlr_df,
+  aes(
+    x = slr_estimate,
+    y = mlr_estimate,
+    colour = predictor,
+    shape = predictor
+  )
+) +
+  ggplot2::geom_point(size = 4, stroke = 1.2) +
+  ggplot2::labs(
+    x = "Univariate regression coefficients",
+    y = "Multiple regression coefficients",
+    colour = "Predictor",
+    shape = "Predictor"
+  ) +
+  ggplot2::theme(
+    axis.title = element_text(size = 16),
+    axis.text = element_text(size = 14),
+    legend.title = element_text(size = 16, face = "bold"),
+    legend.text = element_text(size = 14),
+    plot.title = element_text(size = 18, face = "bold")
+  ) +
+  ggplot2::scale_shape_manual(values = 0:11)
+```
+
+The plot shows that for most predictors, the coefficients differ between the SLR and MLR models; the coefficients for the `nox` predictor vary substantially.
+
+**Part D**
+
+```{r}
+Boston %>%
+  dplyr::select(-c(crim, chas)) %>%
+  purrr::map(\(x) {
+    slr_model <- lm(crim ~ x, data = Boston)
+    poly_model <- lm(
+      crim ~ x + I(x^2) + I(x^3),
+      data = Boston
+    )
+    anova(slr_model, poly_model)
+  }) %>%
+    purrr::map(broom::tidy) %>%
+    purrr::list_rbind(names_to = "predictor") %>%
+    dplyr::filter(!is.na(p.value)) %>%
+    dplyr::mutate(significant = p.value < 0.05) %>%
+    dplyr::arrange(p.value)
+```
+
+Yes, there is evidence - at the 5% significance level - of a non-linear association between all the predictors and the response. However, the partial $F$-test we ran only established whether the quadratic and cubic terms are **jointly** significant. To determine which degree of polynomial is statistically justified for each predictor, we can perform *separate* partial $F$-tests comparing the linear and quadratic models, and the quadratic and cubic models. This allows us to assess whether the addition of each higher-order term significantly improves the model fit.
